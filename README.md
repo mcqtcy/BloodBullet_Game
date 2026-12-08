@@ -176,7 +176,7 @@
 | `entities.py` | 玩家 / 敌人 / 子弹 / 粒子 / 飘字 |
 | `game.py` | 主循环、状态机、波次、升级、结算、渲染 |
 | `main.py` | 启动入口 |
-| `run.bat` | 双击启动（依次尝试 python / py） |
+| `run.bat` | 双击启动：自动挑一个装了 pygame 的解释器，找不到会提示安装命令 |
 | `smoke_test.py` | 无头自动化测试：跑 N 局统计平衡，并出界面截图 |
 | `regression_test.py` | 12 条回归用例：打空断连击、连升两级发两次选择、围杀归因去重、敌弹带 owner、散弹 / 三连发形态、击杀返还按实际耗血、狂暴封顶、形态互斥、选卡不误射、XP 曲线、存档可解析 |
 | `改动记录.md` | 0.9.2 / 0.9.3 改了什么、为什么改、实测如何（含试过没采用的方案） |
@@ -219,4 +219,5 @@ python regression_test.py     # 12 条回归用例，验修过的 bug 没复发
 python -m pip install pygame-ce -i https://mirrors.aliyun.com/pypi/simple/
 ```
 
-`run.bat` 会先找 `python`，找不到再试 `py`；两个都没有就在终端里手动 `python game.py`。
+`run.bat` 会挨个试 `python`、`py`，哪个真的能 `import pygame` 就用哪个；都没有会打印 `pip install pygame-ce` 的提示。
+注意 PATH 里的 `python` 有时是 Microsoft Store 的占位程序或者一个没装依赖的干净解释器，双击闪退一般是这个原因。
