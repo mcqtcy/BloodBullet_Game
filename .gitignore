@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+# 运行时产物：截图与最高分是本地状态，不进仓库
+shot_*.png
+highscore.json
