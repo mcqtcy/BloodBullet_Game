@@ -176,7 +176,7 @@
 | `entities.py` | 玩家 / 敌人 / 子弹 / 粒子 / 飘字 |
 | `game.py` | 主循环、状态机、波次、升级、结算、渲染 |
 | `main.py` | 启动入口 |
-| `run.bat` | 双击启动（锁定装了 pygame 的那个解释器） |
+| `run.bat` | 双击启动（依次尝试 python / py） |
 | `smoke_test.py` | 无头自动化测试：跑 N 局统计平衡，并出界面截图 |
 | `regression_test.py` | 12 条回归用例：打空断连击、连升两级发两次选择、围杀归因去重、敌弹带 owner、散弹 / 三连发形态、击杀返还按实际耗血、狂暴封顶、形态互斥、选卡不误射、XP 曲线、存档可解析 |
 | `改动记录.md` | 0.9.2 / 0.9.3 改了什么、为什么改、实测如何（含试过没采用的方案） |
@@ -219,4 +219,4 @@ python regression_test.py     # 12 条回归用例，验修过的 bug 没复发
 python -m pip install pygame-ce -i https://mirrors.aliyun.com/pypi/simple/
 ```
 
-`run.bat` 里写死了本机 Python 路径，换机器需要改一下。
+`run.bat` 会先找 `python`，找不到再试 `py`；两个都没有就在终端里手动 `python game.py`。
