@@ -3,3 +3,6 @@ __pycache__/
 # 运行时产物：截图与最高分是本地状态，不进仓库
 shot_*.png
 highscore.json
+
+# 测试报告为生成产物，不入库
+测试文档/自动化/reports/
