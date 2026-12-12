@@ -9,7 +9,7 @@ import sys
 
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 os.environ["SDL_AUDIODRIVER"] = "dummy"
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
 import pygame
 from pygame.math import Vector2
@@ -208,7 +208,7 @@ def test_xp_curve_harder():
 def test_highscore_file():
     """存档文件要能解析，否则首局永远显示「刷新纪录」。"""
     import json
-    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), C.SAVE_FILE)
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", C.SAVE_FILE)
     with open(p, "r", encoding="utf-8") as f:
         data = json.load(f)
     assert isinstance(data.get("best"), int), f"{C.SAVE_FILE} 内容异常：{data}"

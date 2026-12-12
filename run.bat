@@ -1,39 +1,61 @@
 @echo off
 cd /d "%~dp0"
-setlocal
+setlocal EnableDelayedExpansion
 
 echo Starting Blood Bullet
 
 if "%~1"=="check" goto :check
 
-python -c "import pygame" >nul 2>nul
-if not errorlevel 1 goto :use_python
-py -c "import pygame" >nul 2>nul
-if not errorlevel 1 goto :use_py
-
-set "WBPY=%USERPROFILE%\.workbuddy\binaries\python\versions\3.13.12\python.exe"
-if exist "%WBPY%" goto :use_wbpy
-
-echo No Python with pygame found.
-pause
-exit /b 1
-
-:use_python
-python main.py
-goto :end
-
-:use_py
-py main.py
-goto :end
-
-:use_wbpy
-"%WBPY%" main.py
+:findpy
+set "PY="
+if defined BLOOD_PY (
+    if exist "%BLOOD_PY%" set "PY=%BLOOD_PY%"
+    goto :findpy_done
+)
+for %%C in ("python.exe" "py.exe") do (
+    if not defined PY (
+        where %%C >nul 2>nul
+        if not errorlevel 1 (
+            "%%~C" -c "import pygame" >nul 2>nul
+            if not errorlevel 1 set "PY=%%~C"
+        )
+    )
+)
+if not defined PY (
+    for /d %%D in ("%USERPROFILE%\.workbuddy\binaries\python\versions\*") do (
+        if not defined PY (
+            if exist "%%D\python.exe" (
+                "%%D\python.exe" -c "import pygame" >nul 2>nul
+                if not errorlevel 1 set "PY=%%D\python.exe"
+            )
+        )
+    )
+)
+if not defined PY (
+    where python >nul 2>nul
+    if not errorlevel 1 set "PY=python"
+)
+:findpy_done
+if not defined PY goto :nopy
+"%PY%" src\main.py
 goto :end
 
 :check
-python -c "import pygame,sys;print(sys.version.split()[0],pygame.version.ver)"
+call :findpy
+echo Python with pygame: %PY%
+if defined PY (
+    "%PY%" -c "import pygame,sys;print(sys.version.split()[0],pygame.version.ver)"
+) else (
+    echo Not found. Install pygame or set BLOOD_PY=path\to\python.exe
+)
 pause
 exit /b 0
+
+:nopy
+echo No Python with pygame found.
+echo Install pygame (pip install pygame) or set BLOOD_PY=path\to\python.exe
+pause
+exit /b 1
 
 :end
 if errorlevel 1 pause
