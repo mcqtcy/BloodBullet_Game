@@ -18,8 +18,10 @@ import config as C
 from entities import Player, Enemy, Bullet, Particle, FloatingText
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONT_BOLD = r"C:\Windows\Fonts\msyhbd.ttc"
-FONT_REG = r"C:\Windows\Fonts\msyh.ttc"
+# 字体目录按环境变量推导，避免把系统盘符写死；找不到时 load_font 会回退到 pygame 默认字体
+_WIN_FONTS = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
+FONT_BOLD = os.path.join(_WIN_FONTS, "msyhbd.ttc")
+FONT_REG = os.path.join(_WIN_FONTS, "msyh.ttc")
 
 
 # ----------------------------- 字体 / 音效 -----------------------------
@@ -98,18 +100,27 @@ class Game:
 
     # ---------------- 存档 ----------------
     def load_high(self):
+        """读最高分；文件损坏、字段缺失或数值异常时回退 0，不让存档问题中断游戏。"""
         try:
             with open(os.path.join(HERE, C.SAVE_FILE), "r", encoding="utf-8") as f:
-                return int(json.load(f).get("best", 0))
+                best = int(json.load(f).get("best", 0))
+            return best if best >= 0 else 0
         except Exception:
             return 0
 
     def save_high(self):
+        """原子写：先写临时文件再替换，避免写入中途被中断导致存档损坏。"""
+        tmp = os.path.join(HERE, C.SAVE_FILE + ".tmp")
         try:
-            with open(os.path.join(HERE, C.SAVE_FILE), "w", encoding="utf-8") as f:
+            with open(tmp, "w", encoding="utf-8") as f:
                 json.dump({"best": self.highscore}, f)
+            os.replace(tmp, os.path.join(HERE, C.SAVE_FILE))
         except Exception:
-            pass
+            try:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
+            except Exception:
+                pass
 
     # ---------------- 重置 ----------------
     def reset(self):
