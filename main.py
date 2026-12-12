@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""《血弹》启动入口。双击 run.bat 或在本目录执行：python game.py"""
+"""《血弹》启动入口。双击 run.bat 或在本目录执行：python main.py"""
 import sys
 import os
 
