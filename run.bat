@@ -32,8 +32,16 @@ if not defined PY (
     )
 )
 if not defined PY (
-    where python >nul 2>nul
-    if not errorlevel 1 set "PY=python"
+    if exist "D:\Pythonproject\_pylibs" (
+        set "OLD_PYTHONPATH=%PYTHONPATH%"
+        set "PYTHONPATH=D:\Pythonproject\_pylibs;%PYTHONPATH%"
+        python -c "import pygame" >nul 2>nul
+        if not errorlevel 1 (
+            set "PY=python"
+        ) else (
+            set "PYTHONPATH=%OLD_PYTHONPATH%"
+        )
+    )
 )
 :findpy_done
 if not defined PY goto :nopy
@@ -53,7 +61,8 @@ exit /b 0
 
 :nopy
 echo No Python with pygame found.
-echo Install pygame (pip install pygame) or set BLOOD_PY=path\to\python.exe
+echo Please run: pip install pygame-ce
+echo Or set BLOOD_PY=path\to\python.exe
 pause
 exit /b 1
 
