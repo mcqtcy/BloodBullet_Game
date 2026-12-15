@@ -183,7 +183,9 @@ python src/main.py   命令行启动
 | `run.bat` | 双击启动：自动选择带 pygame 的解释器，缺失时提示环境信息 |
 | `tests/smoke_test.py` | 无头自动化测试：跑 N 局统计平衡，并出界面截图 |
 | `tests/regression_test.py` | 12 条回归用例：打空断连击、连升两级发两次选择、围杀归因去重、敌弹带 owner、散弹 / 三连发形态、击杀返还按实际耗血、狂暴封顶、形态互斥、选卡不误射、XP 曲线、存档可解析 |
+| `tests/config_lint.py` | 文档与配表一致性校验：ast 读 config.py，核对 README / 改动记录数值、词条描述与常量、形态互斥组、经验曲线；带自测 |
 | `docs/改动记录.md` | 0.9.2 / 0.9.3 改了什么、为什么改、实测如何（含试过没采用的方案） |
+| `docs/配表一致性报告.md` | 7 项校验结果与已修的两处描述分叉 |
 | `截图/` | 6 张界面截图：标题、战斗、升级三选一、死亡结算三屏 |
 | `测试文档/` | 测试计划与报告、12 条缺陷单、32 条用例表、用例脑图（见 [测试文档/README.md](测试文档/README.md)） |
 | `测试文档/自动化/` | 22 条自动化用例（`suite.py`，输出 HTML 报告与 JUnit XML）、后台压测（`loadtest.py`）、上传测试（`upload_test.py`）、性能与上传测试报告 |
@@ -202,7 +204,11 @@ python tests/smoke_test.py 6
 
 ```
 python tests/regression_test.py     # 12 条回归用例，验修过的 bug 没复发
+python tests/config_lint.py         # 文档与配表一致性校验，7 项
+python tests/config_lint.py --selftest   # 内置坏样例验证规则能触发
 ```
+
+配表校验发现并修正过一处真实分叉：`UPGRADES` 里散弹、三连发的说明文字写的是 45% / 80%，实际生效常量 `SPREAD_DMG=0.60`、`BURST_DMG=0.90`，README 与改动记录也都是 60% / 90%。该分叉只影响游戏内词条卡片的说明，不改伤害计算。修正后 7 项全通过，报告见 `docs/配表一致性报告.md`。
 
 对应的测试文档在 [测试文档/README.md](测试文档/README.md)，数字与本节、`改动记录.md` 一致。
 
