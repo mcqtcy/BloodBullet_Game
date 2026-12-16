@@ -38,7 +38,11 @@ DEFAULT_XML = os.path.join(HERE, "reports", "junit.xml")
 
 def load_bloodbullet():
     """载入血弹的回归脚本，返回其中的用例函数（按源码顺序）。"""
+    # 回归脚本在 tests/ 下；早期版本放在仓库根，后来移动过，这里两个位置都找，
+    # 找不到就返回空——但**不能静默丢用例**，main() 会检查这组是否为空并给出提示。
     path = os.path.join(GAME_DIR, "regression_test.py")
+    if not os.path.isfile(path):
+        path = os.path.join(GAME_DIR, "tests", "regression_test.py")
     if not os.path.isfile(path):
         return []
     sys.path.insert(0, GAME_DIR)
@@ -195,7 +199,7 @@ class 香蕉接口(unittest.TestCase):
 
 # ---------------------------------------------------------------- 结果收集
 
-GROUP_OF = {"血弹回归": "血弹回归", "香蕉接口": "香蕉接口"}
+GROUP_OF = {"血弹回归": "血弹回归", "香蕉接口": "香蕉接口", "香蕉接口离线": "香蕉接口"}
 
 
 class Recorder(unittest.TestResult):
@@ -363,6 +367,8 @@ def main():
     ap.add_argument("--html", default=DEFAULT_HTML)
     ap.add_argument("--xml", default=DEFAULT_XML)
     ap.add_argument("--quiet", action="store_true", help="只打汇总")
+    ap.add_argument("--offline", action="store_true",
+                    help="离线模式：只跑不依赖外部服务的用例；需要 8081 Java 服务的整组标记为跳过")
     args = ap.parse_args()
 
     BASE = args.base.rstrip("/")
@@ -373,7 +379,19 @@ def main():
         cls = make_bloodbullet_group(funcs)
         if cls:
             groups.append(cls)
-    groups.append(香蕉接口)
+    else:
+        print("[警告] 没找到血弹回归脚本（tests/regression_test.py），游戏回归组未执行")
+
+    if args.offline:
+        class 香蕉接口离线(香蕉接口):
+            """离线模式：Java 服务不在场时，整组显式跳过并写明原因，而不是报错。"""
+
+            def setUp(self):
+                self.skipTest("离线模式：需要 8081 Java 服务（本组 %s 条全部跳过）" % BASE)
+
+        groups.append(香蕉接口离线)
+    else:
+        groups.append(香蕉接口)
 
     loader = unittest.TestLoader()
     suite = unittest.TestSuite([loader.loadTestsFromTestCase(c) for c in groups])

@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    env:
+      PYGAME_HIDE_SUPPORT_PROMPT: '1'
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 安装 pygame-ce
+        run: |
+          python -m pip install --upgrade pip
+          pip install pygame-ce
+
+      - name: 配表一致性校验（config.py 与文档数值逐项对照）
+        run: python tests/config_lint.py
+
+      - name: 自动化回归（无头对局，输出 HTML 报告与 JUnit XML）
+        # 离线模式：香蕉接口那组需要本地 8081 Java 服务，CI 里没有，整组显式跳过并写明原因
+        run: python 测试文档/自动化/suite.py --offline
