@@ -2,6 +2,8 @@
 
 > 个人作品 · 姜鸿鑫　|　Python + pygame-ce
 
+![CI](https://github.com/mcqtcy/BloodBullet_Game/actions/workflows/ci.yml/badge.svg)
+
 一个用 Python + pygame-ce 做的俯视角 Roguelike 射击小游戏。
 **所有数值集中在一个文件里**（`src/config.py`），改数值不用动逻辑——方便做平衡实验。
 
