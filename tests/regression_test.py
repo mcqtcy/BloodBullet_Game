@@ -206,13 +206,42 @@ def test_xp_curve_harder():
 
 
 def test_highscore_file():
-    """存档文件要能解析，否则首局永远显示「刷新纪录」。"""
+    """存档要能存能读，格式是 best 整数，损坏时要回退 0 而不是崩。
+
+    这里不能直接读仓库里的 src/highscore.json——那是运行时产物（已 gitignore），
+    干净检出时并不存在，拿本机残留文件做断言会让 CI 假红。
+    改成把游戏的存档目录临时指向临时目录，做一次真实的存-读往返：
+    验的是行为，不是"我本机刚好有那个文件"。
+    """
     import json
-    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", C.SAVE_FILE)
-    with open(p, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    assert isinstance(data.get("best"), int), f"{C.SAVE_FILE} 内容异常：{data}"
-    print("[PASS] 存档文件可解析")
+    import tempfile
+    import game as game_mod
+    from game import Game
+
+    with tempfile.TemporaryDirectory() as tmp:
+        old_here = game_mod.HERE
+        game_mod.HERE = tmp
+        try:
+            g = Game()
+            g.highscore = 42
+            g.save_high()
+            saved = os.path.join(tmp, C.SAVE_FILE)
+            with open(saved, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            assert isinstance(data.get("best"), int), f"{C.SAVE_FILE} 内容异常：{data}"
+            assert data["best"] == 42, f"写入的最高分不对：{data}"
+
+            g2 = Game()
+            assert g2.highscore == 42, f"读回最高分不对：{g2.highscore}"
+
+            # 存档损坏时回退 0，不让存档问题中断游戏
+            with open(saved, "w", encoding="utf-8") as f:
+                f.write("{ 坏掉的 json")
+            g3 = Game()
+            assert g3.highscore == 0, "存档损坏时应回退 0"
+        finally:
+            game_mod.HERE = old_here
+    print("[PASS] 存档可存可读、格式正确、损坏时回退 0")
 
 
 if __name__ == "__main__":
