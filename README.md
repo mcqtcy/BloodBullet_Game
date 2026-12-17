@@ -4,6 +4,8 @@
 
 ![CI](https://github.com/mcqtcy/BloodBullet_Game/actions/workflows/ci.yml/badge.svg)
 
+> **English TL;DR** — A top-down Roguelike shooter built with Python + pygame-ce: shooting consumes your own HP and kills heal you; 14 items, 3 mutually exclusive bullet forms, headless balance tests, 32 test cases, 12 defect reports and 22 automated regression checks, all run in GitHub Actions CI.
+
 一个用 Python + pygame-ce 做的俯视角 Roguelike 射击小游戏。
 **所有数值集中在一个文件里**（`src/config.py`），改数值不用动逻辑——方便做平衡实验。
 
