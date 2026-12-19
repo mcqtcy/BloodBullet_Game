@@ -29,7 +29,7 @@
 
 ## 二、一键启动
 
-双击 `run.bat`，脚本自动选择带 pygame 的 Python 环境；命令行等价入口为 `python src/main.py`。
+先安装依赖：`pip install -r requirements.txt`。然后双击 `run.bat`，脚本自动选择带 pygame 的 Python 环境；命令行等价入口为 `python src/main.py`。
 
 ```text
 run.bat          启动游戏
@@ -184,9 +184,11 @@ python src/main.py   命令行启动
 | `src/entities.py` | 玩家 / 敌人 / 子弹 / 粒子 / 飘字 |
 | `src/game.py` | 主循环、状态机、波次、升级、结算、渲染 |
 | `src/main.py` | 启动入口 |
+| `src/replay.py` | 固定种子 + 逐帧输入的录制/回放（`record` / `verify` / `show`）：把一局随机过程变成可复现录像，用来复现随机 bug |
 | `run.bat` | 双击启动：自动选择带 pygame 的解释器，缺失时提示环境信息 |
 | `tests/smoke_test.py` | 无头自动化测试：跑 N 局统计平衡，并出界面截图 |
 | `tests/regression_test.py` | 12 条回归用例：打空断连击、连升两级发两次选择、围杀归因去重、敌弹带 owner、散弹 / 三连发形态、击杀返还按实际耗血、狂暴封顶、形态互斥、选卡不误射、XP 曲线、存档可解析 |
+| `tests/replay_test.py` | 9 条回放测试：录制与回放指纹一致、重放确定性、篡改开火/按键结果改变、换种子结果改变、非法版本拒绝 |
 | `tests/config_lint.py` | 文档与配表一致性校验：ast 读 config.py，核对 README / 改动记录数值、词条描述与常量、形态互斥组、经验曲线；带自测 |
 | `docs/改动记录.md` | 0.9.2 / 0.9.3 改了什么、为什么改、实测如何（含试过没采用的方案） |
 | `docs/配表一致性报告.md` | 7 项校验结果与已修的两处描述分叉 |
@@ -208,6 +210,9 @@ python tests/smoke_test.py 6
 
 ```
 python tests/regression_test.py     # 12 条回归用例，验修过的 bug 没复发
+python -m pytest -q                  # 21 条：12 条回归 + 9 条回放测试
+python src/replay.py record --seed 7 --seconds 15 --out replay_7.jsonl   # 录一局输入序列
+python src/replay.py verify replay_7.jsonl                              # 同种子回放，校验指纹
 python tests/config_lint.py         # 文档与配表一致性校验，7 项
 python tests/config_lint.py --selftest   # 内置坏样例验证规则能触发
 ```
@@ -215,6 +220,10 @@ python tests/config_lint.py --selftest   # 内置坏样例验证规则能触发
 配表校验发现并修正过一处真实分叉：`UPGRADES` 里散弹、三连发的说明文字写的是 45% / 80%，实际生效常量 `SPREAD_DMG=0.60`、`BURST_DMG=0.90`，README 与改动记录也都是 60% / 90%。该分叉只影响游戏内词条卡片的说明，不改伤害计算。修正后 7 项全通过，报告见 `docs/配表一致性报告.md`。
 
 对应的测试文档在 [测试文档/README.md](测试文档/README.md)，数字与本节、`改动记录.md` 一致。
+
+### 随机 bug 复现：种子 + 输入序列回放（2026-12-19）
+
+随机数容易让「上一局还好好的，这局突然掉血/暴击/刷怪不一样」变成玄学。`src/replay.py` 的做法：游戏内随机全走全局 `random`，录制时 `random.seed(seed)` 只跑这一局；机器人的瞄准抖动单独用 `random.Random(bot_seed)`，不污染游戏随机流；逐帧记下「按了哪些键 / 鼠标世界坐标 / 是否开火」，回放时用同一个 seed 重放同一批输入。实测录制 480 帧（8 秒）后回放，状态指纹 `playing|2|6|60|118.050|640.000|360.000|0|0` 完全一致；把前 60 帧的开火整体抹掉、或把同一批按键改掉、或换 seed，指纹都会变（9 条测试覆盖）。边界：回放的是输入序列而不是画面录像，依赖帧率固定（1/60s）；只在无头模拟里验证，真实手操要复现需先把输入录下来，这部分没接进 `run()` 主循环。
 
 ---
 
@@ -236,11 +245,11 @@ python tests/config_lint.py --selftest   # 内置坏样例验证规则能触发
 
 ## 十、依赖
 
-- Python 3.13
-- pygame-ce 2.5.8
+- Python 3.10+（3.13 / 3.14 实测均可）
+- pygame-ce 2.5.8（`requirements.txt` 已写好，`pip install -r requirements.txt` 即可）
 
 ```
-python -m pip install pygame-ce -i https://mirrors.aliyun.com/pypi/simple/
+python -m pip install -r requirements.txt
 ```
 
 `run.bat` 会挨个试 `python`、`py`，哪个真的能 `import pygame` 就用哪个；都没有会打印 `pip install pygame-ce` 的提示。

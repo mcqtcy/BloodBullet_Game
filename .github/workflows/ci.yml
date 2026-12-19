@@ -28,6 +28,9 @@ jobs:
       - name: 配表一致性校验（config.py 与文档数值逐项对照）
         run: python tests/config_lint.py
 
+      - name: 回归与回放单测（pytest，21 条）
+        run: python -m pytest -q
+
       - name: 自动化回归（无头对局，输出 HTML 报告与 JUnit XML）
         # 离线模式：香蕉接口那组需要本地 8081 Java 服务，CI 里没有，整组显式跳过并写明原因
         run: python 测试文档/自动化/suite.py --offline

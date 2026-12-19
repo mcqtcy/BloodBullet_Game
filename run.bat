@@ -31,16 +31,14 @@ if not defined PY (
         )
     )
 )
-if not defined PY (
-    if exist "D:\Pythonproject\_pylibs" (
-        set "OLD_PYTHONPATH=%PYTHONPATH%"
-        set "PYTHONPATH=D:\Pythonproject\_pylibs;%PYTHONPATH%"
-        python -c "import pygame" >nul 2>nul
-        if not errorlevel 1 (
-            set "PY=python"
-        ) else (
-            set "PYTHONPATH=%OLD_PYTHONPATH%"
-        )
+if not defined PY if defined PYLIBS if exist "%PYLIBS%" (
+    set "OLD_PYTHONPATH=%PYTHONPATH%"
+    set "PYTHONPATH=%PYLIBS%;%PYTHONPATH%"
+    python -c "import pygame" >nul 2>nul
+    if not errorlevel 1 (
+        set "PY=python"
+    ) else (
+        set "PYTHONPATH=%OLD_PYTHONPATH%"
     )
 )
 :findpy_done

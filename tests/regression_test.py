@@ -244,6 +244,15 @@ def test_highscore_file():
     print("[PASS] 存档可存可读、格式正确、损坏时回退 0")
 
 
+def teardown_module():
+    """pytest 收集本文件时也负责退出 pygame，避免进程跑完后卡住。"""
+    try:
+        pygame.mixer.quit()
+    except Exception:
+        pass
+    pygame.quit()
+
+
 if __name__ == "__main__":
     test_miss_breaks_streak()
     test_multi_level_choices()
