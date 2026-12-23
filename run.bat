@@ -21,16 +21,6 @@ for %%C in ("python.exe" "py.exe") do (
         )
     )
 )
-if not defined PY (
-    for /d %%D in ("%USERPROFILE%\.workbuddy\binaries\python\versions\*") do (
-        if not defined PY (
-            if exist "%%D\python.exe" (
-                "%%D\python.exe" -c "import pygame" >nul 2>nul
-                if not errorlevel 1 set "PY=%%D\python.exe"
-            )
-        )
-    )
-)
 if not defined PY if defined PYLIBS if exist "%PYLIBS%" (
     set "OLD_PYTHONPATH=%PYTHONPATH%"
     set "PYTHONPATH=%PYLIBS%;%PYTHONPATH%"
