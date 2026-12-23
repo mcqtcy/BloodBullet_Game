@@ -275,6 +275,8 @@ class Game:
                         e.hits_taken += 1
                         e.cost_taken += b.cost      # 击杀返还按实际打进它身上的血算
                         killed = e.take_damage(dmg)
+                        self.player.register_hit(b.shot_id)
+                        self.player.damage_dealt += dmg
                         self.player.on_hit(crit)
                         b.hit.add(id(e))
                         self.burst(b.pos, C.BULLET, 5, 200, 2, 0.28)
@@ -414,10 +416,25 @@ class Game:
             # 已经在选词条了，把这次多出来的级数排队，选完再补发
             self.pending_levelups += n
             return
-        pool = [u for u in C.UPGRADES if u["id"] not in self.player.upgrades]
-        # 子弹形态互斥：已经选过形态，其余形态不再进池
-        if self.player.form:
-            pool = [u for u in pool if not u.get("form")]
+        pool = []
+        for u in C.UPGRADES:
+            cur = self.player.upgrade_level(u["id"])
+            max_level = u.get("max_level", 1)
+            if cur >= max_level:
+                continue
+            # 子弹形态互斥：已经选过形态，其余形态不再进池
+            if u.get("form") and self.player.form:
+                continue
+            item = dict(u)
+            nxt = cur + 1
+            item["_current_level"] = cur
+            item["_next_level"] = nxt
+            levels = u.get("levels")
+            if levels and nxt <= len(levels):
+                item["desc"] = levels[nxt - 1]
+            if nxt > 1:
+                item["name"] = f"{u['name']} Lv.{nxt}"
+            pool.append(item)
         if not pool:
             self.pending_levelups = 0
             return
@@ -442,11 +459,13 @@ class Game:
     def choose_upgrade(self, idx):
         if 0 <= idx < len(self.pending_upgrades):
             u = self.pending_upgrades[idx]
-            self.player.upgrades.add(u["id"])
+            self.player.grant_upgrade(u["id"])
             if u.get("form"):
-                self.player.form = u["form"]
+                # 记录具体形态 id（spread/burst/heavy），既有判断只看真假，不受影响
+                self.player.form = u["id"]
             self.float_text(self.player.pos - Vector2(0, 46),
                             u["name"], C.GOLD, 19)
+            self.last_upgrade = u["name"]
             self.state = "playing"
             self.pending_upgrades = []
             self.suppress_fire = True     # 点击选卡时左键还按着，这一帧不开火
@@ -562,16 +581,17 @@ class Game:
         ktxt = self.f_small.render(f"击杀 {self.kills}", True, C.GREY)
         surf.blit(ktxt, (C.WIDTH - ktxt.get_width() - 30, 86))
 
-        # 词条列表
+        # 词条列表（按配表顺序稳定显示，叠级的显示 Lv.N）
         if p.upgrades:
             yy = 130
             hdr = self.f_small.render("已获得", True, C.GOLD)
             surf.blit(hdr, (C.WIDTH - 250, yy - 24))
-            for uid in p.upgrades:
-                u = next((x for x in C.UPGRADES if x["id"] == uid), None)
-                if not u:
+            for u in C.UPGRADES:
+                if u["id"] not in p.upgrades:
                     continue
-                it = self.f_small.render("· " + u["name"], True, C.GREY)
+                lvl = p.upgrade_level(u["id"])
+                label = u["name"] + (f" Lv.{lvl}" if u.get("max_level", 1) > 1 else "")
+                it = self.f_small.render("· " + label, True, C.GREY)
                 surf.blit(it, (C.WIDTH - 250, yy))
                 yy += 22
 
@@ -647,6 +667,9 @@ class Game:
             if u.get("form"):
                 tag = self.f_small.render("形态 · 唯一", True, C.BULLET)
                 surf.blit(tag, (x + cw - tag.get_width() - 18, y + 16))
+            elif u.get("_next_level", 1) > 1:
+                tag = self.f_small.render(f"Lv.{u['_current_level']} → Lv.{u['_next_level']}", True, C.GOLD)
+                surf.blit(tag, (x + cw - tag.get_width() - 18, y + 16))
 
             nm = self.f_mid.render(u["name"], True, C.WHITE)
             surf.blit(nm, (x + cw // 2 - nm.get_width() // 2, y + 84))
@@ -694,7 +717,7 @@ class Game:
         mask.fill((6, 9, 14))
         surf.blit(mask, (0, 0))
 
-        pw, ph = 880, 400
+        pw, ph = 880, (510 if self.death_stage == 2 else 400)
         px = (C.WIDTH - pw) // 2
         py = (C.HEIGHT - ph) // 2
         panel = pygame.Rect(px, py, pw, ph)
@@ -705,24 +728,27 @@ class Game:
         cx = C.WIDTH // 2
 
         t = self.f_big.render(title, True, C.HP_BAR if self.death_stage == 0 else C.WHITE)
-        surf.blit(t, (cx - t.get_width() // 2, py + 44))
+        surf.blit(t, (cx - t.get_width() // 2, py + 36))
 
-        yy = py + 118
+        yy = py + 100
         for line, color, size in sub_:
             f = self.f_mid if size == "big" else self.f_txt
             img = f.render(line, True, color)
             surf.blit(img, (cx - img.get_width() // 2, yy))
             yy += 42 if size == "big" else 32
 
+        if self.death_stage == 2:
+            self.draw_run_stats(surf, cx, py + 184)
+
         hint = self.f_small.render(tip, True, C.GREY)
-        surf.blit(hint, (cx - hint.get_width() // 2, py + ph - 40))
+        surf.blit(hint, (cx - hint.get_width() // 2, py + ph - 34))
 
         # 决策层：给真正的主按钮，而不是一行小字提示
         if self.death_stage == 2:
             mx, my = pygame.mouse.get_pos()
-            bw, bh = 300, 64
+            bw, bh = 300, 54
             bx = cx - bw // 2
-            by = py + 220
+            by = py + 322
             self.btn_restart = pygame.Rect(bx, by, bw, bh)
             hov = self.btn_restart.collidepoint(mx, my)
             pygame.draw.rect(surf, (250, 78, 104) if hov else C.HP_BAR,
@@ -733,7 +759,7 @@ class Game:
                            by + bh // 2 - bt.get_height() // 2 - 2))
 
             sb = self.f_txt.render("返回标题", True, C.GREY)
-            self.btn_title = pygame.Rect(cx - 70, by + bh + 16, 140, 34)
+            self.btn_title = pygame.Rect(cx - 70, by + bh + 10, 140, 34)
             hov2 = self.btn_title.collidepoint(mx, my)
             sb = self.f_txt.render("返回标题", True, C.WHITE if hov2 else C.GREY)
             surf.blit(sb, (cx - sb.get_width() // 2, self.btn_title.y + 6))
@@ -746,6 +772,57 @@ class Game:
 
         self.death_rect = panel
         self.draw_cursor(surf)
+
+    def draw_run_stats(self, surf, cx, top):
+        """局后统计：左边本局构筑，右边战斗数据，不用翻文档就能复盘这一局。"""
+        p = self.player
+        left_x = cx - 390
+        right_x = cx + 36
+        col_w = 300
+
+        # 左：本局词条（两小列，最多展示 8 项）
+        items = []
+        for u in C.UPGRADES:
+            if u["id"] not in p.upgrades:
+                continue
+            lvl = p.upgrade_level(u["id"])
+            label = u["name"] + (f" Lv.{lvl}" if u.get("max_level", 1) > 1 else "")
+            items.append(label)
+        built = len(items)
+        hdr = self.f_small.render(f"本局构筑（{built} 项）", True, C.GOLD)
+        surf.blit(hdr, (left_x, top))
+        shown = items[:8]
+        for i, label in enumerate(shown):
+            gx = left_x + (i // 4) * 190
+            gy = top + 26 + (i % 4) * 24
+            img = self.f_small.render("· " + label, True, C.WHITE)
+            surf.blit(img, (gx, gy))
+        if built > 8:
+            more = self.f_small.render(f"…… 另有 {built - 8} 项", True, C.GREY)
+            surf.blit(more, (left_x + 190, top + 26 + 3 * 24))
+        if not items:
+            none = self.f_small.render("还没拿到词条就倒下了", True, C.GREY)
+            surf.blit(none, (left_x, top + 26))
+
+        # 右：战斗数据
+        form_name = "默认直射"
+        for u in C.UPGRADES:
+            if u.get("form") and u["id"] in p.upgrades:
+                form_name = u["name"]
+                break
+        hdr2 = self.f_small.render(f"战斗统计 · 形态 {form_name}", True, C.GOLD)
+        surf.blit(hdr2, (right_x, top))
+        acc = (p.shots_hit / p.shots_fired * 100) if p.shots_fired else 0.0
+        net = int(round(p.hp_spent - p.hp_healed))
+        rows = [
+            f"命中率 {acc:.0f}%（命中 {p.shots_hit} / 开火 {p.shots_fired}）",
+            f"造成伤害 {int(p.damage_dealt)}",
+            f"血耗 {int(p.hp_spent)} · 回血 {int(p.hp_healed)}",
+            f"净耗血 {net} · 击杀 {self.kills} · 第 {self.wave} 波",
+        ]
+        for i, line in enumerate(rows):
+            img = self.f_small.render(line, True, C.WHITE)
+            surf.blit(img, (right_x, top + 26 + i * 24))
 
     def death_texts(self):
         stage = self.death_stage

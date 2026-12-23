@@ -244,6 +244,57 @@ def test_highscore_file():
     print("[PASS] 存档可存可读、格式正确、损坏时回退 0")
 
 
+def test_upgrade_levels_stack_and_cap():
+    """词条可叠级：同一词条 1→2→3，满级不再出现在三选一池里。"""
+    import random
+    g = new_game()
+    p = g.player
+    assert p.grant_upgrade("frenzy") == 1
+    assert abs(p.fire_interval() - C.P_FIRE_CD / 1.3) < 1e-9
+    assert p.grant_upgrade("frenzy") == 2
+    assert abs(p.fire_interval() - C.P_FIRE_CD / 1.45) < 1e-9
+    assert p.grant_upgrade("frenzy") == 3
+    assert abs(p.fire_interval() - C.P_FIRE_CD / 1.6) < 1e-9
+    assert p.grant_upgrade("frenzy") == 3, "超过 3 级应封顶"
+    assert p.upgrade_level("frenzy") == 3
+
+    # 已有 Lv.1 时，三选一池里会再次出现同一词条的 Lv.2，并带升级标记
+    g2 = new_game()
+    g2.player.upgrades.add("frenzy")
+    g2.player.upgrade_levels["frenzy"] = 1
+    random.seed(3)
+    seen_upgrade = False
+    for _ in range(120):
+        g2.state = "playing"
+        g2.open_upgrade(1)
+        for u in g2.pending_upgrades:
+            if u["id"] == "frenzy":
+                seen_upgrade = True
+                assert u["_next_level"] == 2 and "Lv.2" in u["name"]
+        g2.state = "playing"
+    assert seen_upgrade, "已拥有的词条应该能再次刷出来升级"
+    g2.player.grant_upgrade("frenzy")
+    g2.player.grant_upgrade("frenzy")
+    for _ in range(120):
+        g2.state = "playing"
+        g2.open_upgrade(1)
+        assert all(u["id"] != "frenzy" for u in g2.pending_upgrades), "满级词条不该再进池"
+        g2.state = "playing"
+    print("[PASS] 词条叠级与满级出池")
+
+
+def test_hit_rate_counts_trigger_once():
+    """散弹/三连发多颗子弹命中同一次扣扳机只算一次命中，命中率不会超过 100%。"""
+    g = new_game()
+    p = g.player
+    p.register_hit(1)
+    p.register_hit(1)
+    p.register_hit(1)
+    p.register_hit(2)
+    assert p.shots_hit == 2, f"同一次开火只算一次命中，实际 {p.shots_hit}"
+    print("[PASS] 扣扳机口径命中统计")
+
+
 def teardown_module():
     """pytest 收集本文件时也负责退出 pygame，避免进程跑完后卡住。"""
     try:
@@ -266,6 +317,8 @@ if __name__ == "__main__":
     test_no_fire_after_choose()
     test_xp_curve_harder()
     test_highscore_file()
+    test_upgrade_levels_stack_and_cap()
+    test_hit_rate_counts_trigger_once()
     print("-" * 48)
     print("全部通过")
     pygame.quit()

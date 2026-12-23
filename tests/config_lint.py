@@ -126,6 +126,20 @@ def audit(root):
     ids = [u.get("id") for u in upgrades]
     check("词条 id 唯一", len(ids) == len(set(ids)), "共 %d 个词条，唯一 id %d 个" % (len(ids), len(set(ids))))
 
+    # 3.5 词条等级配置：max_level 1~3、形态唯一且只 1 级、levels 条数与 max_level 一致
+    bad_lv = []
+    for u in upgrades:
+        ml = u.get("max_level")
+        lv = u.get("levels")
+        if not isinstance(ml, int) or not (1 <= ml <= 3):
+            bad_lv.append("%s: max_level=%r" % (u.get("id"), ml))
+            continue
+        if u.get("form") and ml != 1:
+            bad_lv.append("%s: 形态词条必须 max_level=1" % u.get("id"))
+        if not isinstance(lv, list) or len(lv) != ml or any(not isinstance(s, str) or not s.strip() for s in lv):
+            bad_lv.append("%s: levels 条数/内容与 max_level=%d 不一致" % (u.get("id"), ml))
+    check("词条等级配置", not bad_lv, "；".join(bad_lv) if bad_lv else "14 个词条等级与说明齐全")
+
     # 4 经验曲线：XP_BASE * XP_GROWTH^(n-1) 前几级与文档表格
     if "XP_BASE" in consts and "XP_GROWTH" in consts:
         seq = [round(consts["XP_BASE"] * (consts["XP_GROWTH"] ** i)) for i in range(8)]
@@ -173,9 +187,9 @@ def selftest():
         os.makedirs(os.path.join(root, "docs"))
         with open(os.path.join(root, "src", "config.py"), "w", encoding="utf-8") as f:
             f.write("SPREAD_DMG = 0.60\nBURST_DMG = 0.90\nXP_BASE = 35\nXP_GROWTH = 1.75\n"
-                    "UPGRADES = [dict(id='spread', name='散弹', desc='单发伤害 45%', form='bullet'),\n"
-                    "            dict(id='burst', name='三连发', desc='单发伤害 90%', form='bullet'),\n"
-                    "            dict(id='heavy', name='重弹', desc='伤害+60%', form='bullet')]\n")
+                    "UPGRADES = [dict(id='spread', name='散弹', desc='单发伤害 45%', form='bullet', max_level=1, levels=['单发伤害 60%']),\n"
+                    "            dict(id='burst', name='三连发', desc='单发伤害 90%', form='bullet', max_level=1, levels=['单发伤害 90%']),\n"
+                    "            dict(id='heavy', name='重弹', desc='伤害+60%', form='bullet', max_level=1, levels=['伤害+60%'])]\n")
         with open(os.path.join(root, "README.md"), "w", encoding="utf-8") as f:
             f.write("散弹 单发伤害 60%；三连发 单发伤害 90%\n35 / 61 / 107 / 188\n")
         with open(os.path.join(root, "docs", "改动记录.md"), "w", encoding="utf-8") as f:

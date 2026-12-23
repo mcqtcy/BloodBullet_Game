@@ -73,7 +73,7 @@ class Particle:
 
 class Bullet:
     def __init__(self, pos, vel, dmg, friendly=True, radius=C.P_BULLET_R, pierce=0,
-                 color=None, owner=None, cost=0.0):
+                 color=None, owner=None, cost=0.0, shot_id=0):
         self.pos = Vector2(pos)
         self.vel = Vector2(vel)
         self.dmg = dmg
@@ -82,6 +82,7 @@ class Bullet:
         self.pierce = pierce
         self.owner = owner       # 敌弹来自哪个敌人（uid），用于死因归因去重
         self.cost = cost         # 这一发子弹花了多少血（散弹/三连发要按发计），用于击杀返还
+        self.shot_id = shot_id   # 同一次扣扳机打出的子弹共享编号，用于统计「扣扳机命中率」
         self.hit = set()
         self.life = 1.6
         self.color = color or (C.BULLET if friendly else C.EBULLET)
@@ -245,7 +246,8 @@ class Player:
         self.aim = Vector2(1, 0)
         self.fire_cd = 0.0
         self.invuln = 0.0
-        self.upgrades = set()
+        self.upgrades = set()          # 兼容旧逻辑：已拥有的词条 id
+        self.upgrade_levels = {}       # 词条 id -> 当前等级（1~3）；旧测试直接 add 进 set 时按 1 级算
         self.form = None         # 已选的子弹形态（散弹 / 三连发 / 重弹，互斥）
         self.shield = 0
         self.shield_timer = 0.0
@@ -260,6 +262,8 @@ class Player:
         # 统计（供结算归因用）
         self.shots_fired = 0
         self.shots_hit = 0
+        self.hit_shots = set()
+        self.damage_dealt = 0.0
         self.hp_spent = 0.0
         self.hp_healed = 0.0
         # 等级与经验：击杀驱动成长
@@ -278,14 +282,42 @@ class Player:
             gained += 1
         return gained
 
+    # ---- 词条与等级 ----
+    def upgrade_level(self, uid):
+        """当前词条等级；不在 self.upgrades 里为 0。直接 add 进 set 的旧写法按 1 级处理。"""
+        if uid in self.upgrade_levels:
+            return self.upgrade_levels[uid]
+        return 1 if uid in self.upgrades else 0
+
+    def grant_upgrade(self, uid):
+        """拿一次词条：每次升级 +1 级，不超过配表 max_level；返回升完后的等级。"""
+        max_level = 1
+        for u in C.UPGRADES:
+            if u["id"] == uid:
+                max_level = u.get("max_level", 1)
+                break
+        cur = self.upgrade_level(uid)
+        new = min(max_level, cur + 1)
+        self.upgrades.add(uid)
+        self.upgrade_levels[uid] = new
+        return new
+
+    def _staunch_ratio(self):
+        return 0.35 + 0.05 * (self.upgrade_level("staunch") - 1)
+
+    def _staunch_mult(self):
+        return 2.0 + 0.25 * (self.upgrade_level("staunch") - 1)
+
     # ---- 词条派生数值 ----
     def shot_cost(self):
         """一次开火的总血耗。三连发按双倍结算（用户要求），静默/高温在倍数之前加减。"""
         cost = C.P_SHOT_COST
-        if "hot" in self.upgrades:
-            cost += 1
-        if "silent" in self.upgrades and self.still_time >= 1.0:
-            cost -= 1
+        hot = self.upgrade_level("hot")
+        silent = self.upgrade_level("silent")
+        if hot:
+            cost += hot
+        if silent and self.still_time >= 1.0:
+            cost -= silent
         cost = max(0.0, cost)
         if "burst" in self.upgrades:
             cost *= C.BURST_COST_MULT
@@ -293,27 +325,40 @@ class Player:
 
     def bullet_damage(self):
         dmg = C.P_BULLET_DMG
-        if "hot" in self.upgrades:
-            dmg += 4
+        hot = self.upgrade_level("hot")
+        if hot:
+            dmg += 4 * hot
         if "heavy" in self.upgrades:
             dmg *= 1.6
-        if "berserk" in self.upgrades:
-            # 原来无上限，残血时能一枪秒冲锋者；0.9.3 加顶，最多 +12
-            dmg += min(12, int((self.max_hp - self.hp) // 10) * 3)
+        berserk = self.upgrade_level("berserk")
+        if berserk:
+            # 每级每缺 10 点 +3/+6/+9，上限 +12/+16/+20
+            cap = 12 + 4 * (berserk - 1)
+            dmg += min(cap, int((self.max_hp - self.hp) // 10) * 3 * berserk)
         return dmg
 
     def fire_interval(self):
-        return C.P_FIRE_CD / (1.3 if "frenzy" in self.upgrades else 1.0)
+        frenzy = self.upgrade_level("frenzy")
+        mult = 1.0 + 0.30 + 0.15 * (frenzy - 1) if frenzy else 1.0
+        return C.P_FIRE_CD / mult
 
     def kill_heal(self):
         heal = C.P_KILL_HEAL
-        if "mag" in self.upgrades:
-            heal += 4
-        if "staunch" in self.upgrades and self.hp < self.max_hp * 0.35:
-            heal *= 2
-        if "predator" in self.upgrades and self.predator_timer > 0:
-            heal += 6
+        mag = self.upgrade_level("mag")
+        if mag:
+            heal += 4 * mag
+        if "staunch" in self.upgrades and self.hp < self.max_hp * self._staunch_ratio():
+            heal *= self._staunch_mult()
+        predator = self.upgrade_level("predator")
+        if predator and self.predator_timer > 0:
+            heal += 6 * predator
         return heal
+
+    def register_hit(self, shot_id):
+        """同一次扣扳机（散弹 3 发共享编号）只算一次命中。"""
+        if shot_id and shot_id not in self.hit_shots:
+            self.hit_shots.add(shot_id)
+            self.shots_hit += 1
 
     # ---- 生命周期 ----
     def update(self, dt, keys, mouse_world):
@@ -350,9 +395,11 @@ class Player:
         self.hurt_flash = max(0.0, self.hurt_flash - dt)
         self.predator_timer = max(0.0, self.predator_timer - dt)
 
-        if "shield" in self.upgrades:
+        shield_lv = self.upgrade_level("shield")
+        if shield_lv:
             self.shield_timer += dt
-            if self.shield_timer >= 12.0 and self.shield < 3:
+            interval = max(6.0, 12.0 - 2.0 * (shield_lv - 1))
+            if self.shield_timer >= interval and self.shield < 3:
                 self.shield_timer = 0.0
                 self.shield += 1
 
@@ -363,17 +410,18 @@ class Player:
                 item[0] -= dt
             ready = [it for it in self.burst_queue if it[0] <= 0]
             self.burst_queue = [it for it in self.burst_queue if it[0] > 0]
-            for _, ang, dmg, cost in ready:
-                new_bullets.append(self._make_bullet(ang, dmg, cost))
+            for _, ang, dmg, cost, shot_id in ready:
+                new_bullets.append(self._make_bullet(ang, dmg, cost, shot_id))
         return new_bullets
 
-    def _make_bullet(self, ang, dmg, cost):
+    def _make_bullet(self, ang, dmg, cost, shot_id=0):
         aim = self.aim.rotate(ang) if ang else Vector2(self.aim)
         speed = C.P_BULLET_SPD * (0.75 if "heavy" in self.upgrades else 1.0)
         radius = C.P_BULLET_R * (2 if "heavy" in self.upgrades else 1)
-        pierce = 1 if "pierce" in self.upgrades else 0
+        pierce = self.upgrade_level("pierce")
         return Bullet(self.pos + aim * (self.radius + 4), aim * speed, dmg,
-                      friendly=True, radius=radius, pierce=pierce, cost=cost)
+                      friendly=True, radius=radius, pierce=pierce, cost=cost,
+                      shot_id=shot_id)
 
     def can_fire(self):
         if self.fire_cd > 0 or self.dead:
@@ -400,26 +448,30 @@ class Player:
             spent = cost
         self.hp_spent += spent
         self.shots_fired += 1
+        shot_id = self.shots_fired
         self.fire_cd = self.fire_interval()
 
         dmg = self.bullet_damage()
         if "burst" in self.upgrades:
             each = spent / C.BURST_COUNT
             for i in range(1, C.BURST_COUNT):
-                self.burst_queue.append([i * C.BURST_GAP, 0, dmg * C.BURST_DMG, each])
-            return [self._make_bullet(0, dmg * C.BURST_DMG, each)]
+                self.burst_queue.append([i * C.BURST_GAP, 0, dmg * C.BURST_DMG, each, shot_id])
+            return [self._make_bullet(0, dmg * C.BURST_DMG, each, shot_id)]
         if "spread" in self.upgrades:
             each = spent / C.SPREAD_COUNT
-            return [self._make_bullet(a, dmg * C.SPREAD_DMG, each)
+            return [self._make_bullet(a, dmg * C.SPREAD_DMG, each, shot_id)
                     for a in (-C.SPREAD_ANGLE, 0.0, C.SPREAD_ANGLE)]
-        return [self._make_bullet(0, dmg, spent)]
+        return [self._make_bullet(0, dmg, spent, shot_id)]
 
     def on_hit(self, crit):
         self.hit_streak += 1
-        if crit and "recycle" in self.upgrades:
-            self.hp = min(self.max_hp, self.hp + 3)
-            self.hp_healed += 3
-        if "precision" in self.upgrades and self.hit_streak >= 5:
+        recycle = self.upgrade_level("recycle")
+        if crit and recycle:
+            heal = 2 * recycle + 1
+            self.hp = min(self.max_hp, self.hp + heal)
+            self.hp_healed += heal
+        precision = self.upgrade_level("precision")
+        if precision and self.hit_streak >= 6 - precision:
             self.hit_streak = 0
             self.free_shot = True
 
@@ -432,12 +484,14 @@ class Player:
         # 0.9.3 起按「实际打进它身上的血量」累计，散弹/三连发/免费枪都能算准。
         spent = enemy.cost_taken * C.KILL_HEAL_RATIO
         heal = max(spent, C.P_KILL_HEAL * 0.5)
-        if "mag" in self.upgrades:
-            heal += 4
-        if "staunch" in self.upgrades and self.hp < self.max_hp * 0.35:
-            heal *= 2
-        if "predator" in self.upgrades and self.predator_timer > 0:
-            heal += 6
+        mag = self.upgrade_level("mag")
+        if mag:
+            heal += 4 * mag
+        if "staunch" in self.upgrades and self.hp < self.max_hp * self._staunch_ratio():
+            heal *= self._staunch_mult()
+        predator = self.upgrade_level("predator")
+        if predator and self.predator_timer > 0:
+            heal += 6 * predator
         heal *= scale
         self.hp = min(self.max_hp, self.hp + heal)
         self.hp_healed += heal

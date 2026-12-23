@@ -100,22 +100,39 @@ ELITE_XP_MULT = 2            # 精英的经验是它分数的 2 倍，让「打�
 # 全部围绕「血=弹」核心循环设计，没有一个是无关的凑数项
 # 0.9.3 平衡：狂暴加成长上限、扩容 4→3、狂热 40%→30%，并新增散弹 / 三连发两个形态词条
 # form 字段 = 子弹形态，三者互斥：选了其中一个，另外两个不再出现在词条池里
+# 1.0.0 起词条可叠级：普通词条最多 3 级，三种子弹形态仍然唯一（max_level=1）。
+# levels 是每一级对应的实际效果说明，三选一卡片会按下一级自动展示。
 UPGRADES = [
-    dict(id="mag",      name="扩容弹匣", desc="每次击杀多回复 3 点生命",                     icon="＋"),
-    dict(id="hot",      name="高温弹",   desc="子弹伤害 +4，但每次开火多消耗 1 点生命",       icon="火"),
-    dict(id="pierce",   name="穿透弹",   desc="子弹可穿透 1 个额外敌人",                     icon="穿"),
-    dict(id="spread",   name="散弹",     desc="一次打出 3 发扇形弹，单发伤害 60%，总消耗不变", icon="散", form="bullet"),
-    dict(id="burst",    name="三连发",   desc="一次扣双倍生命，连打 3 发，单发伤害 90%",       icon="连", form="bullet"),
-    dict(id="heavy",    name="重弹",     desc="子弹体积翻倍、速度降低，伤害 +60%",            icon="重", form="bullet"),
-    dict(id="staunch",  name="止血",     desc="生命低于 35% 时，击杀回复翻倍",               icon="止"),
-    dict(id="predator", name="掠食",     desc="击杀后 1.5 秒内再击杀，额外回复 6 点生命",    icon="掠"),
-    dict(id="shield",   name="血盾",     desc="每 12 秒获得 1 层护盾，护盾可抵扣一次射击消耗", icon="盾"),
-    dict(id="recycle",  name="回收",     desc="暴击时返还 3 点生命",                          icon="回"),
-    dict(id="frenzy",   name="狂热",     desc="射速提升 30%",                                 icon="快"),
-    dict(id="silent",   name="静默",     desc="静止 1 秒后，每次开火少消耗 1 点",             icon="静"),
-    dict(id="precision",name="精算",     desc="连续命中 5 发后，下一发不消耗生命",            icon="算"),
-    dict(id="berserk",  name="狂暴",     desc="生命每缺 10 点，子弹伤害 +3（最多 +12）",       icon="暴"),
+    dict(id="mag",      name="扩容弹匣", desc="每次击杀多回复 4 点生命",                     icon="＋", max_level=3,
+         levels=["每次击杀多回复 4 点生命", "每次击杀多回复 8 点生命", "每次击杀多回复 12 点生命"]),
+    dict(id="hot",      name="高温弹",   desc="子弹伤害 +4，但每次开火多消耗 1 点生命",       icon="火", max_level=3,
+         levels=["子弹伤害 +4，每次开火多消耗 1 点生命", "子弹伤害 +8，每次开火多消耗 2 点生命", "子弹伤害 +12，每次开火多消耗 3 点生命"]),
+    dict(id="pierce",   name="穿透弹",   desc="子弹可穿透 1 个额外敌人",                     icon="穿", max_level=3,
+         levels=["子弹可穿透 1 个额外敌人", "子弹可穿透 2 个额外敌人", "子弹可穿透 3 个额外敌人"]),
+    dict(id="spread",   name="散弹",     desc="一次打出 3 发扇形弹，单发伤害 60%，总消耗不变", icon="散", form="bullet", max_level=1,
+         levels=["一次打出 3 发扇形弹，单发伤害 60%，总消耗不变"]),
+    dict(id="burst",    name="三连发",   desc="一次扣双倍生命，连打 3 发，单发伤害 90%",       icon="连", form="bullet", max_level=1,
+         levels=["一次扣双倍生命，连打 3 发，单发伤害 90%"]),
+    dict(id="heavy",    name="重弹",     desc="子弹体积翻倍、速度降低，伤害 +60%",            icon="重", form="bullet", max_level=1,
+         levels=["子弹体积翻倍、速度降低，伤害 +60%"]),
+    dict(id="staunch",  name="止血",     desc="生命低于 35% 时，击杀回复翻倍",               icon="止", max_level=3,
+         levels=["生命低于 35% 时，击杀回复翻倍", "生命低于 40% 时，击杀回复 ×2.25", "生命低于 45% 时，击杀回复 ×2.5"]),
+    dict(id="predator", name="掠食",     desc="击杀后 1.5 秒内再击杀，额外回复 6 点生命",    icon="掠", max_level=3,
+         levels=["击杀后 1.5 秒内再击杀，额外回复 6 点生命", "击杀后 1.5 秒内再击杀，额外回复 9 点生命", "击杀后 1.5 秒内再击杀，额外回复 12 点生命"]),
+    dict(id="shield",   name="血盾",     desc="每 12 秒获得 1 层护盾，护盾可抵扣一次射击消耗", icon="盾", max_level=3,
+         levels=["每 12 秒获得 1 层护盾，护盾可抵扣一次射击消耗", "每 10 秒获得 1 层护盾，护盾可抵扣一次射击消耗", "每 8 秒获得 1 层护盾，护盾可抵扣一次射击消耗"]),
+    dict(id="recycle",  name="回收",     desc="暴击时返还 3 点生命",                          icon="回", max_level=3,
+         levels=["暴击时返还 3 点生命", "暴击时返还 5 点生命", "暴击时返还 7 点生命"]),
+    dict(id="frenzy",   name="狂热",     desc="射速提升 30%",                                 icon="快", max_level=3,
+         levels=["射速提升 30%", "射速提升 45%", "射速提升 60%"]),
+    dict(id="silent",   name="静默",     desc="静止 1 秒后，每次开火少消耗 1 点",             icon="静", max_level=3,
+         levels=["静止 1 秒后，每次开火少消耗 1 点", "静止 1 秒后，每次开火少消耗 2 点", "静止 1 秒后，每次开火少消耗 3 点"]),
+    dict(id="precision",name="精算",     desc="连续命中 5 发后，下一发不消耗生命",            icon="算", max_level=3,
+         levels=["连续命中 5 发后，下一发不消耗生命", "连续命中 4 发后，下一发不消耗生命", "连续命中 3 发后，下一发不消耗生命"]),
+    dict(id="berserk",  name="狂暴",     desc="生命每缺 10 点，子弹伤害 +3（最多 +12）",       icon="暴", max_level=3,
+         levels=["生命每缺 10 点，子弹伤害 +3（最多 +12）", "生命每缺 10 点，子弹伤害 +6（最多 +16）", "生命每缺 10 点，子弹伤害 +9（最多 +20）"]),
 ]
 
 # ---------- 存档 ----------
 SAVE_FILE = "highscore.json"
+
