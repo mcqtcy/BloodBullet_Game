@@ -20,15 +20,15 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: 安装 pygame-ce
+      - name: 安装依赖
         run: |
           python -m pip install --upgrade pip
-          pip install pygame-ce
+          pip install pygame-ce pytest
 
       - name: 配表一致性校验（config.py 与文档数值逐项对照）
         run: python tests/config_lint.py
 
-      - name: 回归与回放单测（pytest，21 条）
+      - name: 回归与回放单测（pytest，23 条）
         run: python -m pytest -q
 
       - name: 自动化回归（无头对局，输出 HTML 报告与 JUnit XML）
