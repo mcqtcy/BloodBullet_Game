@@ -317,10 +317,10 @@ class Game:
             # 清波奖励：推进本身要有正反馈，否则曲线只会一路向下
             if not self.player.dead:
                 bonus = self.player.max_hp * 0.08
-                self.player.hp = min(self.player.max_hp, self.player.hp + bonus)
-                self.player.hp_healed += bonus
-                self.float_text(self.player.pos - Vector2(0, 30),
-                                f"清波 +{int(bonus)}", C.HEAL, 18)
+                actual = self.player.apply_heal(bonus)
+                if actual > 0:
+                    self.float_text(self.player.pos - Vector2(0, 30),
+                                    f"清波 +{int(actual)}", C.HEAL, 18)
 
         if self.waiting_wave:
             self.wave_timer -= dt

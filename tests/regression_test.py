@@ -295,6 +295,48 @@ def test_hit_rate_counts_trigger_once():
     print("[PASS] 扣扳机口径命中统计")
 
 
+def test_full_hp_heal_not_counted():
+    """满血触发回收/击杀回血，实际增量为 0，hp_healed 不能按名义值累加。"""
+    g = new_game()
+    p = g.player
+    p.grant_upgrade("recycle")
+    p.grant_upgrade("recycle")
+    p.grant_upgrade("recycle")
+    assert p.hp == p.max_hp
+    p.on_hit(True)
+    assert p.hp_healed == 0.0, f"满血回收实际回血 0，记了 {p.hp_healed}"
+
+    e = Enemy("chaser", Vector2(100, 100))
+    e.cost_taken = 6.0
+    nominal = p.on_kill(e)
+    assert nominal > 0 and p.hp_healed == 0.0, f"满血击杀名义 {nominal}，实际增量应为 0"
+
+    p.hp = p.max_hp - 2.0
+    p.on_hit(True)
+    assert abs(p.hp_healed - 2.0) < 1e-6, f"名义 7 点封顶到 2 点，实际记 {p.hp_healed}"
+    print("[PASS] 满血回血只记实际增量")
+
+
+def test_clear_wave_heal_actual_delta():
+    """清波奖励满血时不记 hp_healed，非满血只记实际补上的部分。"""
+    g = new_game()
+    p = g.player
+    keys = FakeKeys()
+    mouse = Vector2(p.pos.x + 300, p.pos.y)
+
+    g.waiting_wave = False
+    g.enemies = []
+    g.update(1 / 60, keys, mouse)
+    assert p.hp_healed == 0.0, f"满血清波实际回血 0，记了 {p.hp_healed}"
+
+    g.waiting_wave = False
+    g.enemies = []
+    p.hp = p.max_hp - 2.0
+    g.update(1 / 60, keys, mouse)
+    assert abs(p.hp_healed - 2.0) < 1e-6, f"清波名义 8% 封顶到 2 点，实际记 {p.hp_healed}"
+    print("[PASS] 清波奖励只记实际增量")
+
+
 def teardown_module():
     """pytest 收集本文件时也负责退出 pygame，避免进程跑完后卡住。"""
     try:
@@ -319,6 +361,8 @@ if __name__ == "__main__":
     test_highscore_file()
     test_upgrade_levels_stack_and_cap()
     test_hit_rate_counts_trigger_once()
+    test_full_hp_heal_not_counted()
+    test_clear_wave_heal_actual_delta()
     print("-" * 48)
     print("全部通过")
     pygame.quit()

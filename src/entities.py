@@ -282,6 +282,17 @@ class Player:
             gained += 1
         return gained
 
+    def apply_heal(self, heal):
+        """回血后只按实际血量增量记入 hp_healed，满血溢出不算回血。
+
+        返回实际回血量；on_kill 仍返回名义 heal 供结算口径使用。
+        """
+        hp_before = self.hp
+        self.hp = min(self.max_hp, self.hp + heal)
+        actual = self.hp - hp_before
+        self.hp_healed += actual
+        return actual
+
     # ---- 词条与等级 ----
     def upgrade_level(self, uid):
         """当前词条等级；不在 self.upgrades 里为 0。直接 add 进 set 的旧写法按 1 级处理。"""
@@ -467,9 +478,7 @@ class Player:
         self.hit_streak += 1
         recycle = self.upgrade_level("recycle")
         if crit and recycle:
-            heal = 2 * recycle + 1
-            self.hp = min(self.max_hp, self.hp + heal)
-            self.hp_healed += heal
+            self.apply_heal(2 * recycle + 1)
         precision = self.upgrade_level("precision")
         if precision and self.hit_streak >= 6 - precision:
             self.hit_streak = 0
@@ -493,8 +502,7 @@ class Player:
         if predator and self.predator_timer > 0:
             heal += 6 * predator
         heal *= scale
-        self.hp = min(self.max_hp, self.hp + heal)
-        self.hp_healed += heal
+        self.apply_heal(heal)
         self.predator_timer = 1.5
         return heal
 
