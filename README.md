@@ -196,15 +196,15 @@ python src/main.py   命令行启动
 | `src/balance_lab.py` | 平衡测试实验室：风筝 / 中距 / 贴脸三套机器人 × 词条优先级 × 强制形态对照，批量无头模拟，输出 JSON 与 Markdown 报告 |
 | `run.bat` | 双击启动：自动选择带 pygame 的解释器，缺失时提示环境信息 |
 | `tests/smoke_test.py` | 无头自动化测试：跑 N 局统计平衡，并出界面截图 |
-| `tests/regression_test.py` | 14 条回归用例：打空断连击、连升两级发两次选择、围杀归因去重、敌弹带 owner、散弹 / 三连发形态、击杀返还按实际耗血、狂暴封顶、形态互斥、选卡不误射、XP 曲线、存档可解析、词条叠级/满级出池、命中统计按扣扳机去重 |
+| `tests/regression_test.py` | 16 条回归用例：打空断连击、连升两级发两次选择、围杀归因去重、敌弹带 owner、散弹 / 三连发形态、击杀返还按实际耗血、狂暴封顶、形态互斥、选卡不误射、XP 曲线、存档可解析、词条叠级/满级出池、命中统计按扣扳机去重、满血回血只记实际增量、清波奖励只记实际增量 |
 | `tests/replay_test.py` | 9 条回放测试：录制与回放指纹一致、重放确定性、篡改开火/按键结果改变、换种子结果改变、非法版本拒绝 |
 | `tests/config_lint.py` | 文档与配表一致性校验：ast 读 config.py，核对 README / 改动记录数值、词条描述与常量、形态互斥组、词条等级配置、经验曲线；带自测 |
 | `docs/改动记录.md` | 0.9.2 / 0.9.3 / 1.0.0 改了什么、为什么改、实测如何（含试过没采用的方案） |
 | `docs/配表一致性报告.md` | 8 项校验结果与已修的两处描述分叉 |
 | `docs/平衡测试实验室报告.md` | 三套机器人、8 个种子、强制形态对照与逐局明细（数据见同名 `.json`） |
 | `截图/` | 6 张界面截图：标题、战斗、升级三选一、死亡结算三屏 |
-| `测试文档/` | 测试计划与报告、12 条缺陷单、pytest 23 条用例表（回归 14 + 回放 9）、用例脑图（见 [测试文档/README.md](测试文档/README.md)） |
-| `测试文档/自动化/` | 旧合并套件 `suite.py`（0.9.x 的 22 条自动化连跑记录，输出 HTML 报告与 JUnit XML）、后台压测（`loadtest.py`）、上传测试（`upload_test.py`）、性能与上传测试报告；现行口径是 pytest 23 条（回归 14 + 回放 9） |
+| `测试文档/` | 测试计划与报告、12 条缺陷单、pytest 25 条用例表（回归 16 + 回放 9）、用例脑图（见 [测试文档/README.md](测试文档/README.md)） |
+| `测试文档/自动化/` | 旧合并套件 `suite.py`（0.9.x 的 22 条自动化连跑记录，输出 HTML 报告与 JUnit XML）、后台压测（`loadtest.py`）、上传测试（`upload_test.py`）、性能与上传测试报告；现行口径是 pytest 25 条（回归 16 + 回放 9） |
 
 ### 平衡测试
 
@@ -231,8 +231,8 @@ python src/balance_lab.py --seeds 1-8 --bots kite,rusher,mid --max-seconds 180 \
 强制形态对照：`rusher` 拿散弹 15.62 > 三连发 14.88 > 重弹 14.38 > 纯直射 13.25，贴脸策略下散弹第一次真正打出正收益；`kite` 仍然是纯直射（11.12）明显强于散弹/三连发（4.25 / 4.0），说明“远程一直后撤”本身就不适合近战形态——这正是以前单机器人测不出来的盲区。样本量有限，只用于看明显失衡和回归，不做精确胜率宣称。
 
 ```
-python tests/regression_test.py     # 14 条回归用例，验修过的 bug 没复发
-python -m pytest -q                  # 23 条：14 条回归 + 9 条回放测试
+python tests/regression_test.py     # 16 条回归用例，验修过的 bug 没复发
+python -m pytest -q                  # 25 条：16 条回归 + 9 条回放测试
 python src/replay.py record --seed 7 --seconds 15 --out replay_7.jsonl   # 录一局输入序列
 python src/replay.py verify replay_7.jsonl                              # 同种子回放，校验指纹
 python tests/config_lint.py         # 文档与配表一致性校验，8 项

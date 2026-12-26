@@ -28,7 +28,7 @@ jobs:
       - name: 配表一致性校验（config.py 与文档数值逐项对照）
         run: python tests/config_lint.py
 
-      - name: 回归与回放单测（pytest，23 条）
+      - name: 回归与回放单测（pytest，25 条）
         run: python -m pytest -q
 
       - name: 自动化回归（无头对局，输出 HTML 报告与 JUnit XML）
