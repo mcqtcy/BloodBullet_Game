@@ -142,9 +142,10 @@ def audit(root):
 
     # 4 经验曲线：XP_BASE * XP_GROWTH^(n-1) 前几级与文档表格
     if "XP_BASE" in consts and "XP_GROWTH" in consts:
-        seq = [round(consts["XP_BASE"] * (consts["XP_GROWTH"] ** i)) for i in range(8)]
-        doc_nums = [n for n in ("35", "61", "107", "188") if n in readme]
-        check("经验曲线", len(doc_nums) == 4 and seq[:4] == [35, 61, 107, 188],
+        # 与 entities.Player 的升级公式一致：int(XP_BASE * XP_GROWTH ** (level - 1))
+        seq = [int(consts["XP_BASE"] * (consts["XP_GROWTH"] ** i)) for i in range(8)]
+        doc_nums = [n for n in ("35", "61", "107", "187") if n in readme]
+        check("经验曲线", len(doc_nums) == 4 and seq[:4] == [35, 61, 107, 187],
               "代码推得 %s；文档命中 %s" % (seq[:4], doc_nums))
 
     return {"config": cfg, "checks": checks, "issues": issues, "upgrades": len(upgrades)}
@@ -191,7 +192,7 @@ def selftest():
                     "            dict(id='burst', name='三连发', desc='单发伤害 90%', form='bullet', max_level=1, levels=['单发伤害 90%']),\n"
                     "            dict(id='heavy', name='重弹', desc='伤害+60%', form='bullet', max_level=1, levels=['伤害+60%'])]\n")
         with open(os.path.join(root, "README.md"), "w", encoding="utf-8") as f:
-            f.write("散弹 单发伤害 60%；三连发 单发伤害 90%\n35 / 61 / 107 / 188\n")
+            f.write("散弹 单发伤害 60%；三连发 单发伤害 90%\n35 / 61 / 107 / 187\n")
         with open(os.path.join(root, "docs", "改动记录.md"), "w", encoding="utf-8") as f:
             f.write("散弹 3 发 × 60% 伤害；三连发 3 发 × 90% 伤害\n")
         r = audit(root)
@@ -231,7 +232,7 @@ def main():
         print("报告已写入：%s" % os.path.abspath(out))
     else:
         print(md)
-    return 0
+    return 1 if r["issues"] else 0
 
 
 if __name__ == "__main__":
