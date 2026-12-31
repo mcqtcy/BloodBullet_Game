@@ -1,19 +1,46 @@
 # 血弹 · BLOOD BULLET
 
+[![CI](https://github.com/mcqtcy/BloodBullet_Game/actions/workflows/ci.yml/badge.svg)](https://github.com/mcqtcy/BloodBullet_Game/actions/workflows/ci.yml)
+![License](https://img.shields.io/badge/License-MIT-green.svg)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![pygame-ce](https://img.shields.io/badge/pygame--ce-2.5.8-4B8BBE)
+
 > 个人作品 · 姜鸿鑫　|　Python + pygame-ce
 
-![CI](https://github.com/mcqtcy/BloodBullet_Game/actions/workflows/ci.yml/badge.svg)
-
-> **English TL;DR** — A top-down Roguelike shooter built with Python + pygame-ce: shooting consumes your own HP and kills heal you; 14 items (11 stackable up to Lv.3 + 3 mutually exclusive bullet forms at Lv.1), upgrade levels, a post-run stat panel, a headless balance lab with three bot profiles, 23 pytest cases (14 regression + 9 replay), 12 defect reports and 8 config-lint checks, all run in GitHub Actions CI.
-
-一个用 Python + pygame-ce 做的俯视角 Roguelike 射击小游戏。
-**所有数值集中在一个文件里**（`src/config.py`），改数值不用动逻辑——方便做平衡实验。
+**开枪消耗自己的生命，击杀敌人才回血。** 一款把生命值同时当作弹药池的俯视角 Roguelike 射击：14 个可叠级词条、3 种互斥子弹形态、三段式死亡结算、种子 + 输入序列的确定性回放。
 
 | 战斗 | 升级三选一 | 死亡结算 |
 |---|---|---|
 | <img src="截图/02_战斗画面.png" width="280"> | <img src="截图/03_升级三选一.png" width="280"> | <img src="截图/04_结算_情绪层.png" width="280"> |
 
-> 程序化圆形 + 光晕，没有美术资源；截图是 `tests/smoke_test.py` 无头跑出来的，不是后期修图。
+> 程序化圆形 + 光晕，没有美术资源；截图由 `tests/smoke_test.py` 无头跑真实对局生成，不是后期修图。
+
+| 核心数字 | 结果 |
+|---|---|
+| 核心机制 | 生命 = 弹药，每发扣 3 点；击杀按「实际投入 × 1.35」返还 |
+| 构筑 | 14 词条 = 11 普通（最高 Lv.3）+ 3 形态（互斥、仅 1 级） |
+| 平衡实验室 | 3 套机器人 × 8 种子：`kite` 5.75 波 / `mid` 9.75 / `rusher` 14.88 |
+| 测试与 CI | pytest 25（回归 16 + 回放 9）+ `config_lint` 8 项，push 自动运行 |
+| 文档 | 12 条缺陷单、测试计划与报告、可离线打开的数值平衡报告 |
+
+**30 秒上手**：
+
+```bash
+pip install -r requirements.txt
+run.bat                          # 或 python src/main.py
+python -m pytest -q              # 25 passed
+python tests/config_lint.py      # 文档与配表一致性 8 项
+```
+
+<details>
+<summary><b>English TL;DR</b></summary>
+
+> **English TL;DR** — A top-down Roguelike shooter built with Python + pygame-ce: shooting consumes your own HP and kills heal you; 14 items (11 stackable up to Lv.3 + 3 mutually exclusive bullet forms at Lv.1), upgrade levels, a post-run stat panel, a headless balance lab with three bot profiles, 25 pytest cases (16 regression + 9 replay), 12 defect reports and 8 config-lint checks, all run in GitHub Actions CI.
+
+</details>
+
+一个用 Python + pygame-ce 做的俯视角 Roguelike 射击小游戏。
+**所有数值集中在一个文件里**（`src/config.py`），改数值不用动逻辑——方便做平衡实验。
 
 ---
 
